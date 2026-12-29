@@ -27,6 +27,8 @@ public class BarService extends AccessibilityService
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TickerView ticker;
     private long lastBytes;
+    /** Right edge of the bar, % of screen width: where the clock starts. */
+    private static final int METER_END = 83;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -54,7 +56,8 @@ public class BarService extends AccessibilityService
         int height = id > 0 ? getResources().getDimensionPixelSize(id)
                 : (int) (28 * getResources().getDisplayMetrics().density);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                screen * p.getInt("width2", 50) / 100, height,
+                // right edge is fixed just before the clock, so the meter never moves
+                screen * (METER_END - p.getInt("x2", 35)) / 100, height,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
