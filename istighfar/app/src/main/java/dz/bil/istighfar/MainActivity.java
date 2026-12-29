@@ -32,7 +32,6 @@ public class MainActivity extends Activity {
         button("فعّل الشريط (إمكانية الوصول)",
                 () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         slider("البداية من اليسار %", "x2", 35, 60);
-        slider("النزول لتحت", "y", 4, 20);
         slider("سرعة المشي", "speed2", 25, 120);
 
         label("النص");
@@ -63,7 +62,7 @@ public class MainActivity extends Activity {
     private void slider(String title, String key, int def, int max) {
         label(title);
         SeekBar bar = new SeekBar(this);
-        bar.setMin(key.equals("y") ? 0 : 5);
+        bar.setMin(5);
         bar.setMax(max);
         bar.setProgress(Prefs.of(this).getInt(key, def));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {

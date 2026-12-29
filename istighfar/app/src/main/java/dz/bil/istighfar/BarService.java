@@ -57,7 +57,7 @@ public class BarService extends AccessibilityService
                 : (int) (28 * getResources().getDisplayMetrics().density);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 // right edge is fixed just before the clock, so the meter never moves
-                screen * (METER_END - p.getInt("x2", 35)) / 100, height,
+                screen * (METER_END - p.getInt("x2", 35)) / 100, height * 5 / 4, // spare room under the ticker
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -66,8 +66,6 @@ public class BarService extends AccessibilityService
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.LEFT;
         lp.x = screen * p.getInt("x2", 35) / 100;
-        // drop the bar a little so it lines up with the clock and status icons
-        lp.y = (int) (p.getInt("y", 4) * getResources().getDisplayMetrics().density);
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         return lp;
     }

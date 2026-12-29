@@ -35,9 +35,14 @@ final class TickerView extends View {
         invalidate();
     }
 
+    /** Status bar height; the view itself is a quarter taller. */
+    private int barHeight() {
+        return getHeight() * 4 / 5;
+    }
+
     /** One column: value on top, unit under it. */
     private void column(Canvas c, String value, String unit, float x, float size) {
-        int h = getHeight();
+        int h = barHeight();
         paint.setTextSize(h * size);
         c.drawText(value, x, h * 0.52f, paint);
         paint.setTextSize(h * size * 0.65f);
@@ -46,7 +51,7 @@ final class TickerView extends View {
 
     /** Big speed, then the small daily total next to the clock. Returns the width taken. */
     private float drawMeter(Canvas c) {
-        float h = getHeight();
+        float h = barHeight();
         paint.setColor(0xFFFFFFFF);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTypeface(Typeface.DEFAULT_BOLD);
@@ -60,13 +65,14 @@ final class TickerView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         float end = getWidth() - drawMeter(canvas);
-        paint.setTextSize(getHeight() * 0.5f);
+        paint.setTextSize(barHeight() * 0.5f);
         float width = paint.measureText(text);
         if (width <= 0) return;
         long now = SystemClock.uptimeMillis();
         if (last != 0) offset = (offset + speed * Math.min(now - last, 100) / 1000f) % width;
         last = now;
-        float y = getHeight() / 2f - (paint.ascent() + paint.descent()) / 2f;
+        // lower than the middle, so it sits on the same line as the meter
+        float y = barHeight() * 0.68f - (paint.ascent() + paint.descent()) / 2f;
         canvas.save();
         canvas.clipRect(0, 0, end, getHeight());
         for (float x = offset - width; x < end; x += width) canvas.drawText(text, x, y, paint);
