@@ -1,9 +1,7 @@
 package dz.bil.istighfar;
 
-import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -31,7 +29,8 @@ public class MainActivity extends Activity {
 
         button("فعّل الشريط (إمكانية الوصول)",
                 () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        slider("البداية من اليسار %", "x2", 35, 60);
+        slider("وين يبدا (من اليسار) %", "x2", 35, 100);
+        slider("وين يخلص (من اليسار) %", "end", 83, 100);
         slider("سرعة المشي", "speed2", 25, 120);
 
         label("النص");
@@ -40,10 +39,6 @@ public class MainActivity extends Activity {
         box.addView(text);
         button("احفظ النص",
                 () -> Prefs.of(this).edit().putString("text2", text.getText().toString()).apply());
-
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
-        }
     }
 
     private void label(String s) {
@@ -62,7 +57,7 @@ public class MainActivity extends Activity {
     private void slider(String title, String key, int def, int max) {
         label(title);
         SeekBar bar = new SeekBar(this);
-        bar.setMin(5);
+        bar.setMin(key.startsWith("speed") ? 5 : 0);
         bar.setMax(max);
         bar.setProgress(Prefs.of(this).getInt(key, def));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {

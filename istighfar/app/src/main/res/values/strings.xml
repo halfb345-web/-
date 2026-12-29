@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">استغفار وسرعة</string>
-    <string name="service_desc">يعرض شريط الاستغفار فوق شريط الحالة وسرعة الأنترنت. لا يقرأ الشاشة ولا يجمع أي بيانات.</string>
+    <string name="app_name">استغفار</string>
+    <string name="service_desc">يعرض شريط الاستغفار فوق شريط الحالة. لا يقرأ الشاشة ولا يجمع أي بيانات.</string>
 </resources>

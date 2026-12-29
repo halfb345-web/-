@@ -19,5 +19,5 @@ jobs:
         with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
       - run: gradle -p istighfar assembleDebug
       - run: cp istighfar/app/build/outputs/apk/debug/app-debug.apk istighfar.apk
-      - run: gh release create "istighfar-v${{ github.run_number }}" istighfar.apk --title "استغفار وسرعة ${{ github.run_number }}" --notes "APK" --latest --target "$GITHUB_SHA"
+      - run: gh release create "istighfar-v${{ github.run_number }}" istighfar.apk --title "استغفار ${{ github.run_number }}" --notes "APK" --latest --target "$GITHUB_SHA"
         env: { GH_TOKEN: "${{ github.token }}" }
