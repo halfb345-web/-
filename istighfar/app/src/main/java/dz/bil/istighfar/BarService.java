@@ -69,7 +69,7 @@ public class BarService extends AccessibilityService
 
     private void apply() {
         SharedPreferences p = Prefs.of(this);
-        ticker.set(p.getString("text", Prefs.TEXT), p.getInt("speed2", 25));
+        ticker.set(p.getString("text2", Prefs.TEXT), p.getInt("speed2", 25));
         getSystemService(WindowManager.class).updateViewLayout(ticker, layout());
     }
 

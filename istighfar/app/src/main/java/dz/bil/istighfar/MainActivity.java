@@ -37,10 +37,10 @@ public class MainActivity extends Activity {
 
         label("النص");
         EditText text = new EditText(this);
-        text.setText(Prefs.of(this).getString("text", Prefs.TEXT));
+        text.setText(Prefs.of(this).getString("text2", Prefs.TEXT));
         box.addView(text);
         button("احفظ النص",
-                () -> Prefs.of(this).edit().putString("text", text.getText().toString()).apply());
+                () -> Prefs.of(this).edit().putString("text2", text.getText().toString()).apply());
 
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
