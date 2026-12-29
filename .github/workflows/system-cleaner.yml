@@ -1,0 +1,23 @@
+name: system-cleaner-apk
+on:
+  push:
+    paths: ["system-cleaner/**", ".github/workflows/system-cleaner.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      # same signing key between builds so updates install over the old app
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
+      - run: gradle -p system-cleaner testDebugUnitTest assembleDebug
+      - run: cp system-cleaner/app/build/outputs/apk/debug/app-debug.apk SystemCleanerPro.apk
+      - run: gh release create "system-cleaner-v${{ github.run_number }}" SystemCleanerPro.apk --title "System Cleaner Pro ${{ github.run_number }}" --notes "APK" --target "${{ github.sha }}" --latest=false
+        env: { GH_TOKEN: "${{ github.token }}" }
