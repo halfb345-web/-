@@ -54,7 +54,7 @@ class PairingService : Service() {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("pair", "ADB", NotificationManager.IMPORTANCE_HIGH))
         val builder = Notification.Builder(this, "pair")
-            .setSmallIcon(R.drawable.ic_fg).setContentTitle("System Cleaner Pro").setContentText(text)
+            .setSmallIcon(R.drawable.ic_fg).setContentTitle("System Deep Cleaner Pro").setContentText(text)
             .setOnlyAlertOnce(!askCode)
         if (askCode) {
             val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0

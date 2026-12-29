@@ -17,7 +17,14 @@ jobs:
       # same signing key between builds so updates install over the old app
       - uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
+      - name: Rust engine (test, then build for phones)
+        working-directory: system-cleaner/rust
+        run: |
+          cargo test --locked
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          cargo install cargo-ndk --locked
+          cargo ndk -t arm64-v8a -t armeabi-v7a -P 26 -o ../app/src/main/jniLibs build --release --locked
       - run: gradle -p system-cleaner testDebugUnitTest assembleDebug
-      - run: cp system-cleaner/app/build/outputs/apk/debug/app-debug.apk SystemCleanerPro.apk
-      - run: gh release create "system-cleaner-v${{ github.run_number }}" SystemCleanerPro.apk --title "System Cleaner Pro ${{ github.run_number }}" --notes "APK" --target "${{ github.sha }}" --latest=false
+      - run: cp system-cleaner/app/build/outputs/apk/debug/app-debug.apk SystemDeepCleanerPro.apk
+      - run: gh release create "system-cleaner-v${{ github.run_number }}" SystemDeepCleanerPro.apk --title "System Deep Cleaner Pro ${{ github.run_number }}" --notes "APK" --target "${{ github.sha }}" --latest=false
         env: { GH_TOKEN: "${{ github.token }}" }

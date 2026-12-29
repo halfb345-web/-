@@ -42,18 +42,18 @@ import kotlinx.coroutines.*
 import java.util.Date
 import java.util.Locale
 
-private val Blue = Color(0xFF2979FF)
+private val Blue = Color(0xFF18FFFF) // cyan accent
 private val Green = Color(0xFF00E676)
 private val Red = Color(0xFFFF5252)
 private val Amber = Color(0xFFFFB300)
 private val colors = darkColorScheme(
-    primary = Blue, onPrimary = Color.White, secondary = Green, background = Color.Black,
-    surface = Color(0xFF0B0F14), surfaceVariant = Color(0xFF121A24), error = Red,
-    secondaryContainer = Color(0xFF16345C),
+    primary = Blue, onPrimary = Color.Black, secondary = Green, background = Color.Black,
+    surface = Color(0xFF0E1012), surfaceVariant = Color(0xFF1A1D21), error = Red,
+    secondaryContainer = Color(0xFF12403A),
 )
 
 private enum class Screen(val title: Int) {
-    HOME(R.string.home), APPS(R.string.apps), HISTORY(R.string.history), SETTINGS(R.string.settings)
+    HOME(R.string.home), CLEAN(R.string.clean), APPS(R.string.apps), HISTORY(R.string.history), SETTINGS(R.string.settings)
 }
 
 private enum class Filter(val title: Int, val match: (AppItem) -> Boolean) {
@@ -124,7 +124,7 @@ private fun App() {
         Surface(Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("System Cleaner Pro", style = MaterialTheme.typography.headlineMedium, color = Blue)
+                    Text("System Deep Cleaner Pro", style = MaterialTheme.typography.headlineMedium, color = Blue)
                     Spacer(Modifier.height(24.dp))
                     CircularProgressIndicator(color = Green)
                 }
@@ -137,7 +137,7 @@ private fun App() {
 
     Scaffold(bottomBar = {
         NavigationBar {
-            val icons = listOf(Icons.Filled.Home, Icons.Filled.List, Icons.Filled.DateRange, Icons.Filled.Settings)
+            val icons = listOf(Icons.Filled.Home, Icons.Filled.Delete, Icons.Filled.List, Icons.Filled.DateRange, Icons.Filled.Settings)
             Screen.entries.forEach {
                 NavigationBarItem(
                     selected = screen == it, onClick = { screen = it },
@@ -150,9 +150,10 @@ private fun App() {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Green)
             AnimatedContent(screen, label = "screen") { current ->
                 when (current) {
-                    Screen.HOME -> Dashboard(loaded, access, { connect() }, { screen = Screen.SETTINGS }) {
+                    Screen.HOME -> Dashboard(loaded, access, { connect() }, { screen = Screen.SETTINGS }, { screen = Screen.CLEAN; CleanerState.scan(ctx) }) {
                         filter = it; reload(); screen = Screen.APPS
                     }
+                    Screen.CLEAN -> CleanerScreen(access)
                     Screen.APPS -> AppList(loaded, filter, { filter = it }) { action, list ->
                         if (!busy) pending = action to list
                     }
@@ -227,7 +228,7 @@ private fun Info(title: Int, value: String, color: Color = Color.Unspecified) {
 }
 
 @Composable
-private fun Dashboard(apps: List<AppItem>, access: Access, connect: () -> Unit, setup: () -> Unit, open: (Filter) -> Unit) {
+private fun Dashboard(apps: List<AppItem>, access: Access, connect: () -> Unit, setup: () -> Unit, deepScan: () -> Unit, open: (Filter) -> Unit) {
     val ctx = LocalContext.current
     val stat = remember(apps) { StatFs(Environment.getDataDirectory().path) }
     Column(
@@ -243,8 +244,25 @@ private fun Dashboard(apps: List<AppItem>, access: Access, connect: () -> Unit, 
         Info(
             R.string.storage,
             Formatter.formatFileSize(ctx, stat.totalBytes - stat.availableBytes) + " / " +
-                Formatter.formatFileSize(ctx, stat.totalBytes),
+                Formatter.formatFileSize(ctx, stat.totalBytes) + "\n" +
+                stringResource(R.string.free, Formatter.formatFileSize(ctx, stat.availableBytes)),
         )
+        LinearProgressIndicator(
+            progress = { 1f - stat.availableBytes.toFloat() / stat.totalBytes }, Modifier.fillMaxWidth(),
+        )
+        val prefs = ctx.getSharedPreferences("p", Context.MODE_PRIVATE)
+        val scanAt = prefs.getLong("scanAt", 0)
+        if (scanAt > 0) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { Info(R.string.junk, Formatter.formatFileSize(ctx, prefs.getLong("junk", 0)), Green) }
+                Box(Modifier.weight(1f)) { Info(R.string.reviewable, Formatter.formatFileSize(ctx, prefs.getLong("review", 0)), Amber) }
+            }
+            Info(R.string.last_scan, DateFormat.getDateFormat(ctx).format(Date(scanAt)) + " " + DateFormat.getTimeFormat(ctx).format(Date(scanAt)))
+        }
+        // CleanerScreen asks for the storage permission if it is missing.
+        Button(onClick = deepScan, Modifier.fillMaxWidth().height(64.dp)) {
+            Text(stringResource(R.string.deep_scan), style = MaterialTheme.typography.titleLarge)
+        }
         Info(
             R.string.access,
             stringResource(
@@ -260,8 +278,8 @@ private fun Dashboard(apps: List<AppItem>, access: Access, connect: () -> Unit, 
             OutlinedButton(onClick = connect) { Text(stringResource(R.string.connect)) }
             OutlinedButton(onClick = setup) { Text(stringResource(R.string.setup)) }
         }
-        Button(onClick = { open(Filter.ALL) }, Modifier.fillMaxWidth().height(64.dp)) {
-            Text(stringResource(R.string.scan), style = MaterialTheme.typography.titleLarge)
+        OutlinedButton(onClick = { open(Filter.ALL) }, Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.scan))
         }
         OutlinedButton(onClick = { open(Filter.BLOAT) }, Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.scan_bloat))

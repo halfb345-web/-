@@ -113,7 +113,7 @@ class AdbManager(ctx: Context) : AbsAdbConnectionManager() {
 
     private fun selfSigned(pair: java.security.KeyPair): Certificate {
         val algorithm = "SHA512withRSA"
-        val name = X500Name("CN=System Cleaner Pro")
+        val name = X500Name("CN=System Deep Cleaner Pro")
         val from = Date()
         val to = Date(from.time + 10L * 365 * 24 * 3600 * 1000)
         val info = X509CertInfo()

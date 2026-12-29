@@ -6,7 +6,7 @@ object Rules {
 
     /** Removing or disabling these can boot-loop or lock the phone: always blocked. */
     val critical = setOf(
-        "android", "dz.bil.syscleaner",
+        "android", "com.deepcleaner.systempro", "dz.bil.syscleaner",
         "com.android.systemui", "com.android.settings", "com.android.phone", "com.android.shell",
         "com.android.server.telecom", "com.android.providers.telephony", "com.android.providers.settings",
         "com.android.providers.media", "com.android.providers.media.module", "com.google.android.providers.media.module",

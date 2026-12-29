@@ -73,7 +73,7 @@ object Repo {
 
     private fun historyFile(ctx: Context) = File(ctx.filesDir, "history.jsonl")
 
-    private fun log(ctx: Context, e: Entry) = historyFile(ctx).appendText(
+    fun log(ctx: Context, e: Entry) = historyFile(ctx).appendText(
         JSONObject().put("t", e.time).put("a", e.action).put("p", e.pkg).put("ok", e.ok).put("o", e.output).toString() + "\n"
     )
 
