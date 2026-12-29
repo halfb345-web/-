@@ -6,12 +6,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.Typeface;
-import android.graphics.drawable.Icon;
 import android.net.TrafficStats;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,7 +23,7 @@ import java.util.Locale;
  */
 public class BarService extends AccessibilityService
         implements SharedPreferences.OnSharedPreferenceChangeListener {
-    private static final String CHANNEL = "speed";
+    private static final String CHANNEL = "usage";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TickerView ticker;
     private long lastBytes;
@@ -45,8 +40,9 @@ public class BarService extends AccessibilityService
         getSystemService(WindowManager.class).addView(ticker, layout());
         Prefs.of(this).registerOnSharedPreferenceChangeListener(this);
         apply();
+        getSystemService(NotificationManager.class).deleteNotificationChannel("speed");
         getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, "سرعة الأنترنت", NotificationManager.IMPORTANCE_LOW));
+                new NotificationChannel(CHANNEL, "سرعة الأنترنت", NotificationManager.IMPORTANCE_MIN));
         lastBytes = bytes();
         handler.post(tick);
     }
@@ -58,7 +54,7 @@ public class BarService extends AccessibilityService
         int height = id > 0 ? getResources().getDimensionPixelSize(id)
                 : (int) (28 * getResources().getDisplayMetrics().density);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                screen * p.getInt("width", 38) / 100, height,
+                screen * p.getInt("width2", 50) / 100, height,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -66,14 +62,14 @@ public class BarService extends AccessibilityService
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.LEFT;
-        lp.x = screen * p.getInt("x", 33) / 100;
+        lp.x = screen * p.getInt("x2", 35) / 100;
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         return lp;
     }
 
     private void apply() {
         SharedPreferences p = Prefs.of(this);
-        ticker.set(p.getString("text", Prefs.TEXT), p.getInt("speed", 40));
+        ticker.set(p.getString("text", Prefs.TEXT), p.getInt("speed2", 25));
         getSystemService(WindowManager.class).updateViewLayout(ticker, layout());
     }
 
@@ -104,22 +100,16 @@ public class BarService extends AccessibilityService
         String value = mega ? String.format(Locale.US, "%.1f", delta / 1048576f) : String.valueOf(delta / 1024);
         String unit = mega ? "MB/s" : "KB/s";
 
-        Bitmap icon = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(icon);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(0xFFFFFFFF);
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setTypeface(Typeface.DEFAULT_BOLD);
-        paint.setTextSize(52);
-        c.drawText(value, 48, 50, paint);
-        paint.setTextSize(34);
-        c.drawText(unit, 48, 90, paint);
-
         String total = used >= 1L << 30
                 ? String.format(Locale.US, "%.2f GB", used / 1073741824f)
                 : used / 1048576 + " MB";
+        boolean giga = used >= 1L << 30;
+        if (ticker != null) ticker.meter(value, unit,
+                giga ? String.format(Locale.US, "%.1f", used / 1073741824f) : String.valueOf(used / 1048576),
+                giga ? "GB" : "MB");
+
         getSystemService(NotificationManager.class).notify(1, new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(Icon.createWithBitmap(icon))
+                .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(value + " " + unit)
                 .setContentText("استهلاك اليوم: " + total)
                 .setOngoing(true)

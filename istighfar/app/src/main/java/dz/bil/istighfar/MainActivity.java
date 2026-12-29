@@ -31,9 +31,9 @@ public class MainActivity extends Activity {
 
         button("فعّل الشريط (إمكانية الوصول)",
                 () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        slider("البداية من اليسار %", "x", 33, 80);
-        slider("طول الشريط %", "width", 38, 100);
-        slider("سرعة المشي", "speed", 40, 120);
+        slider("البداية من اليسار %", "x2", 35, 80);
+        slider("طول الشريط %", "width2", 50, 100);
+        slider("سرعة المشي", "speed2", 25, 120);
 
         label("النص");
         EditText text = new EditText(this);
