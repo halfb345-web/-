@@ -66,6 +66,8 @@ public class BarService extends AccessibilityService
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.LEFT;
         lp.x = screen * p.getInt("x2", 35) / 100;
+        // drop the bar a little so it lines up with the clock and status icons
+        lp.y = (int) (p.getInt("y", 4) * getResources().getDisplayMetrics().density);
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         return lp;
     }
