@@ -1,19 +1,30 @@
 package dz.bil.closer;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,7 +42,9 @@ public class CloserService extends AccessibilityService {
     private boolean doStop, doCache;
     private Step step;
     private long stepStart;
-    private Button overlay;
+    private View overlay;
+    private TextView status;
+    private ProgressBar progress;
     private List<String> forceStop, ok, storage, clearCache;
 
     @Override protected void onServiceConnected() { instance = this; }
@@ -66,7 +79,9 @@ public class CloserService extends AccessibilityService {
     private void next() {
         handler.removeCallbacks(tick);
         if (++index >= queue.size()) { finish(true); return; }
-        overlay.setText("إيقاف  ✕   (" + (index + 1) + "/" + queue.size() + ")");
+        status.setText("⚡ راه يخدم...  (" + (index + 1) + "/" + queue.size() + ")");
+        progress.setMax(queue.size());
+        progress.setProgress(index + 1);
         Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", queue.get(index), null));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK
                 | Intent.FLAG_ACTIVITY_NO_HISTORY | Intent.FLAG_ACTIVITY_NO_ANIMATION);
@@ -153,25 +168,74 @@ public class CloserService extends AccessibilityService {
         return false;
     }
 
+    /** Opaque cover that hides the Settings pages; only the card at the top is shown.
+     *  An accessibility overlay does not stop the service from reading the windows under it. */
     private void showOverlay() {
-        overlay = new Button(this);
-        overlay.setOnClickListener(v -> finish(true));
+        FrameLayout cover = new FrameLayout(this);
+        cover.setBackgroundColor(Color.rgb(16, 20, 24));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(16));
+        bg.setColor(Color.WHITE);
+        card.setBackground(bg);
+
+        status = new TextView(this);
+        status.setTextColor(Color.BLACK);
+        status.setTextSize(17);
+        card.addView(status);
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        card.addView(progress, new LinearLayout.LayoutParams(-1, -2));
+        Button cancel = new Button(this);
+        cancel.setText("حبّس ✕");
+        cancel.setOnClickListener(v -> finish(true));
+        card.addView(cancel, new LinearLayout.LayoutParams(-1, -2));
+
+        FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        top.setMargins(dp(12), dp(48), dp(12), 0);
+        cover.addView(card, top);
+
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
-        p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                PixelFormat.OPAQUE);
+        if (Build.VERSION.SDK_INT >= 28)
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        overlay = cover;
         getSystemService(WindowManager.class).addView(overlay, p);
+    }
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    /** Pop-up notification once the work is over. */
+    private void notifyDone(String text) {
+        NotificationManager n = getSystemService(NotificationManager.class);
+        n.createNotificationChannel(new NotificationChannel("done", "نهاية العملية", NotificationManager.IMPORTANCE_HIGH));
+        n.notify(1, new Notification.Builder(this, "done")
+                .setSmallIcon(android.R.drawable.ic_menu_delete)
+                .setContentTitle("إغلاق التطبيقات ✅")
+                .setContentText(text)
+                .setAutoCancel(true)
+                .build());
     }
 
     private void finish(boolean report) {
         if (queue == null) return;
         queue = null;
         handler.removeCallbacksAndMessages(null);
-        getSystemService(WindowManager.class).removeView(overlay);
-        if (!report) return;
+        View cover = overlay;
+        WindowManager wm = getSystemService(WindowManager.class);
+        if (!report) { wm.removeView(cover); return; }
+        String result = "تم إيقاف " + stopped + " تطبيق، ومسح كاش " + cleared;
         startActivity(new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra("result", "تم إيقاف " + stopped + " تطبيق، ومسح كاش " + cleared));
+                .putExtra("result", result));
+        // keep covering until our screen is back, so Settings never flashes
+        handler.postDelayed(() -> { wm.removeView(cover); notifyDone(result); }, 700);
     }
 }

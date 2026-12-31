@@ -13,6 +13,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -50,6 +51,7 @@ public class MainActivity extends Activity {
         s.addView(root);
         setContentView(s);
         showResult(getIntent());
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); showResult(i); }
