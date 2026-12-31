@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">إغلاق التطبيقات</string>
-    <string name="service_desc">يفتح صفحة كل تطبيق في الإعدادات ويضغط على «إيقاف إجباري» و«مسح ذاكرة التخزين المؤقت» فقط. لا يجمع أي بيانات ولا يتصل بالأنترنت.</string>
 </resources>

@@ -13,9 +13,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.View;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -30,6 +30,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
     private static final int GREEN = Color.rgb(12, 192, 127);
@@ -50,39 +52,39 @@ public class MainActivity extends Activity {
         ScrollView s = new ScrollView(this);
         s.addView(root);
         setContentView(s);
-        showResult(getIntent());
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); showResult(i); }
     @Override protected void onResume() { super.onResume(); ram.invalidate(); }
 
-    private void showResult(Intent i) {
-        String r = i.getStringExtra("result");
-        if (r != null) Toast.makeText(this, r, Toast.LENGTH_LONG).show();
-    }
-
     private void run(boolean stop, boolean cache) {
-        if (CloserService.instance == null) {
-            new AlertDialog.Builder(this)
-                    .setTitle("فعّل خدمة إمكانية الوصول")
-                    .setMessage("الإعدادات ← إمكانية الوصول ← التطبيقات المثبتة ← إغلاق التطبيقات ← تشغيل.\n\n"
-                            + "إذا طلعلك «إعداد مقيّد»: معلومات التطبيق ← ⋮ ← السماح بالإعدادات المقيدة.")
-                    .setPositiveButton("فتح الإعدادات", (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                    .setNegativeButton("إلغاء", null)
-                    .show();
+        if (!Shizuku.pingBinder()) { shizukuHelp(); return; }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            Shizuku.requestPermission(1);
+            Toast.makeText(this, "وافق على الإذن ومن بعد عاود اضغط", Toast.LENGTH_LONG).show();
             return;
         }
-        List<String> targets = new ArrayList<>();
+        ArrayList<String> targets = new ArrayList<>();
         Set<String> keep = prefs().getStringSet("keep", new HashSet<>());
-        for (Map.Entry<String, ApplicationInfo> e : apps().entrySet()) {
+        if (stop) for (Map.Entry<String, ApplicationInfo> e : apps().entrySet()) {
             if (keep.contains(e.getKey())) continue;
-            // closing only: skip apps that are already stopped
-            if (!cache && (e.getValue().flags & ApplicationInfo.FLAG_STOPPED) != 0) continue;
+            if ((e.getValue().flags & ApplicationInfo.FLAG_STOPPED) != 0) continue; // already closed
             targets.add(e.getKey());
         }
-        if (targets.isEmpty()) Toast.makeText(this, "ما كاين حتى تطبيق يخدم", Toast.LENGTH_SHORT).show();
-        else CloserService.instance.start(targets, stop, cache);
+        if (targets.isEmpty() && !cache) { Toast.makeText(this, "ما كاين حتى تطبيق يخدم", Toast.LENGTH_SHORT).show(); return; }
+        startForegroundService(new Intent(this, CleanService.class)
+                .putStringArrayListExtra("targets", targets).putExtra("cache", cache));
+        moveTaskToBack(true); // give the phone straight back to the user
+    }
+
+    private void shizukuHelp() {
+        new AlertDialog.Builder(this)
+                .setTitle("لازم تطبيق Shizuku")
+                .setMessage("1. ثبت Shizuku.\n2. افتحو واضغط «Start via Wireless debugging» واتبع الخطوات (بلا root، تحتاج Wi-Fi).\n"
+                        + "3. ارجع هنا واضغط الزر.\n\nكل ما تطفي التيليفون لازم تعاود تشغل Shizuku.")
+                .setPositiveButton("تحميل Shizuku", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))))
+                .setNegativeButton("إلغاء", null)
+                .show();
     }
 
     /** Apps with an icon, minus the ones the phone cannot do without. */
@@ -91,6 +93,7 @@ public class MainActivity extends Activity {
         Set<String> skip = new HashSet<>();
         skip.add(getPackageName());
         skip.add("com.android.settings");
+        skip.add("moe.shizuku.privileged.api");
         ResolveInfo home = pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         if (home != null) skip.add(home.activityInfo.packageName);
         for (InputMethodInfo k : getSystemService(InputMethodManager.class).getEnabledInputMethodList()) skip.add(k.getPackageName());
