@@ -11,4 +11,12 @@ public class ShellTest {
         assertFalse(Shell.onScreen(out, "foo.app"));
         assertFalse(Shell.onScreen(null, "com.foo.app"));
     }
+
+    @Test public void readsTheExitCode() {
+        assertEquals("hi\n", Shell.result("hi\n:0\n"));
+        assertEquals("", Shell.result(":0\n"));
+        assertNull(Shell.result("Error\n:1\n"));
+        assertNull(Shell.result(":10\n"));
+        assertNull(Shell.result(""));
+    }
 }

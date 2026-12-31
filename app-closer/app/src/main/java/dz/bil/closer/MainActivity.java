@@ -3,6 +3,7 @@ package dz.bil.closer;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -13,9 +14,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -30,8 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
     private static final int GREEN = Color.rgb(12, 192, 127);
@@ -49,6 +48,7 @@ public class MainActivity extends Activity {
         button(root, "إغلاق كل التطبيقات فقط", false, () -> run(true, false));
         button(root, "مسح الكاش فقط", false, () -> run(false, true));
         button(root, "القائمة البيضاء", false, this::whitelist);
+        button(root, "ربط التطبيق (مرة وحدة)", false, this::pairHelp);
         ScrollView s = new ScrollView(this);
         s.addView(root);
         setContentView(s);
@@ -58,12 +58,6 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); ram.invalidate(); }
 
     private void run(boolean stop, boolean cache) {
-        if (!Shizuku.pingBinder()) { shizukuHelp(); return; }
-        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            Shizuku.requestPermission(1);
-            Toast.makeText(this, "وافق على الإذن ومن بعد عاود اضغط", Toast.LENGTH_LONG).show();
-            return;
-        }
         ArrayList<String> targets = new ArrayList<>();
         Set<String> keep = prefs().getStringSet("keep", new HashSet<>());
         if (stop) for (Map.Entry<String, ApplicationInfo> e : apps().entrySet()) {
@@ -77,12 +71,22 @@ public class MainActivity extends Activity {
         moveTaskToBack(true); // give the phone straight back to the user
     }
 
-    private void shizukuHelp() {
+    private void pairHelp() {
         new AlertDialog.Builder(this)
-                .setTitle("لازم تطبيق Shizuku")
-                .setMessage("1. ثبت Shizuku.\n2. افتحو واضغط «Start via Wireless debugging» واتبع الخطوات (بلا root، تحتاج Wi-Fi).\n"
-                        + "3. ارجع هنا واضغط الزر.\n\nكل ما تطفي التيليفون لازم تعاود تشغل Shizuku.")
-                .setPositiveButton("تحميل Shizuku", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))))
+                .setTitle("ربط التطبيق (مرة وحدة)")
+                .setMessage("1. خيارات المطور: إذا ما عندكش، حول الهاتف ← اضغط 7 مرات على «رقم الإصدار».\n"
+                        + "2. شعل Wi-Fi، ومن خيارات المطور شعل «تصحيح الأخطاء اللاسلكي».\n"
+                        + "3. ادخل ليه واضغط «إقران الجهاز باستخدام رمز».\n"
+                        + "4. بلا ما تغلق النافذة، نزل الإشعارات واكتب الرمز في إشعارنا.")
+                .setPositiveButton("ابدا", (d, w) -> {
+                    if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+                        Toast.makeText(this, "فعل الإشعارات للتطبيق أولا", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    CleanService.askCode(this);
+                    try { startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
+                    catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+                })
                 .setNegativeButton("إلغاء", null)
                 .show();
     }
@@ -93,7 +97,6 @@ public class MainActivity extends Activity {
         Set<String> skip = new HashSet<>();
         skip.add(getPackageName());
         skip.add("com.android.settings");
-        skip.add("moe.shizuku.privileged.api");
         ResolveInfo home = pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         if (home != null) skip.add(home.activityInfo.packageName);
         for (InputMethodInfo k : getSystemService(InputMethodManager.class).getEnabledInputMethodList()) skip.add(k.getPackageName());

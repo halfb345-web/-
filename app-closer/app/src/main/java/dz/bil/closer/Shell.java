@@ -7,4 +7,12 @@ final class Shell {
     static boolean onScreen(String resumed, String pkg) {
         return resumed != null && resumed.contains(" " + pkg + "/");
     }
+
+    /** ADB's shell: service gives no exit code, so ask the shell to print it. */
+    static String wrap(String cmd) { return "(" + cmd + ") 2>&1; echo \":$?\""; }
+
+    static String result(String raw) {
+        String s = raw.trim();
+        return s.equals(":0") || s.endsWith("\n:0") ? s.substring(0, s.length() - 2) : null;
+    }
 }
